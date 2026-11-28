@@ -60,6 +60,7 @@ test('addresses are matched on whole names, not parts of names', () => {
   assert.strictEqual(core.serviceFor('store.epicgames.com'), null);
   assert.strictEqual(core.serviceFor('public-ubiservices.ubi.com').id, 'ubisoft');
   assert.strictEqual(core.serviceFor('dynamodb.us-west-2.amazonaws.com').id, 'aws');
+  assert.strictEqual(core.serviceFor('1.proxy.hathora.dev').id, 'hathora');
 });
 
 test('the site of an address, and what counts as one', () => {

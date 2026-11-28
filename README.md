@@ -22,6 +22,7 @@ Not sure where your game is? The page explains how to open a game's folder from 
 |---|---|---|
 | GameSpy | Glu Mobile | Switched off on 31 May 2014 |
 | GameSparks | Amazon | Switched off in 2022 |
+| Hathora | Hathora | Stopped supporting games on 5 May 2026, after an AI company bought it |
 | Unity Multiplay | Unity | Unity stopped running it on 31 March 2026 |
 | PlayFab | Microsoft | The game's developer and Microsoft can switch it off |
 | Epic Online Services | Epic Games | The game's developer and Epic Games can switch it off |

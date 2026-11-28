@@ -7,7 +7,7 @@
   'use strict';
   var core = {};
 
-  core.VERSION = '1';
+  core.VERSION = '2';
   core.CHECKED = '2026-11-28';
   core.HOME = 'https://lifeboatlabs.github.io/kill-switch/';
   core.REPO = 'https://github.com/LifeboatLabs/kill-switch';
@@ -34,6 +34,18 @@
       hosts: ['gamesparks.net', 'gamesparks.com'],
       sources: [
         ['Amazon Web Services: what GameSparks customers need to know', 'https://pages.awscloud.com/GLOBAL-ln-DL-IMM-ISC-GMT-gamesparks-2021-learn.html']
+      ]
+    },
+    {
+      id: 'hathora', name: 'Hathora', by: 'Hathora', kind: 'ended',
+      status: 'Stopped supporting games on 5 May 2026',
+      what: 'A service that ran multiplayer game servers, for games such as Stormgate, Splitgate 2 and Predecessor.',
+      ended: 'Hathora was bought by Fireworks AI, an AI company, and supported its gaming customers only until 5 May 2026. Stormgate lost its online multiplayer because of it.',
+      hosts: ['hathora.dev'],
+      sources: [
+        ['Hathora: Hathora is joining Fireworks AI', 'https://blog.hathora.dev/hathora-is-joining-fireworks-ai/'],
+        ['GamesBeat: Hathora acquired, will exit game infrastructure business', 'https://gamesbeat.com/hathora-acquired-will-exit-game-infrastructure-biz-and-hand-over-customers-to-nitrado/'],
+        ['PC Gamer: Stormgate is losing online multiplayer support', 'https://www.pcgamer.com/games/rts/stormgate-the-starcraft-like-rts-that-launched-last-summer-is-losing-online-multiplayer-support-because-its-server-partner-was-bought-by-an-ai-company']
       ]
     },
     {

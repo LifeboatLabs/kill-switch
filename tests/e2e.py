@@ -72,7 +72,7 @@ try:
         page.goto(BASE + '?input')
         page.wait_for_function('() => document.querySelectorAll("#directory-rows tr").length > 0')
         rows = page.locator('#directory-rows tr').count()
-        check('B the list of services is drawn from core.js', rows == 14, rows)
+        check('B the list of services is drawn from core.js', rows == 15, rows)
         check('B every service in the list has a source link', page.locator('#directory-rows tr').evaluate_all(
             'rows => rows.every(r => r.querySelector(".source a[href^=\'https://\']"))'))
         page.wait_for_selector('#hero-breaker.is-off', timeout=4000)
