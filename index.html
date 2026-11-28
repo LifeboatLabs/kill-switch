@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="color-scheme" content="light">
+  <title>Kill Switch: can your game be switched off?</title>
+  <meta name="description" content="Pick a game’s folder and see which online services it depends on, and who can switch them off. Free, private, and nothing leaves your PC.">
+  <meta property="og:title" content="Kill Switch: can your game be switched off?">
+  <meta property="og:description" content="Pick a game’s folder and see which online services it depends on, and who can switch them off. Nothing leaves your PC.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lifeboatlabs.github.io/kill-switch/">
+  <meta property="og:image" content="https://lifeboatlabs.github.io/kill-switch/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kill Switch: can your game be switched off? A breaker panel with switches labelled PlayFab and GameSpy.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@Lifeboat_labs">
+  <link rel="canonical" href="https://lifeboatlabs.github.io/kill-switch/">
+  <link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=1">
+  <script src="core.js?v=1" defer></script>
+  <script src="app.js?v=1" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect class="bm-body" x="5" y="1.5" width="14" height="21" rx="2"/><rect class="bm-slot" x="9" y="5" width="6" height="14" rx="1"/><rect class="bm-lever" x="8" y="5" width="8" height="6" rx="1"/></svg>
+        <span>Kill Switch</span>
+      </a>
+      <nav class="header-links" aria-label="Page">
+        <a href="#find">Find your game’s folder</a>
+        <a href="#legend">What it looks for</a>
+        <a href="#questions">Questions</a>
+        <a href="https://github.com/LifeboatLabs/kill-switch">Source code</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <h1 id="hero-title">Can your game be switched off?</h1>
+      <p class="lede">Lots of games need someone else’s servers to sign you in, keep your saves or let you play online. When those servers go, that part of the game goes with them. Pick a game’s folder and Kill Switch shows which online services it’s built to use, and who can switch them off.</p>
+
+      <div class="dropzone" id="dropzone">
+        <div class="drop-plate">
+          <p class="drop-title">Drop a game’s folder here</p>
+          <p class="drop-or">or</p>
+          <button class="btn btn-go" type="button" id="choose">Choose a folder</button>
+          <input type="file" id="folder-input" class="folder-input" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+          <p class="drop-tip">To check every Steam game at once, choose your <strong>steamapps\common</strong> folder.</p>
+        </div>
+      </div>
+      <noscript><p class="notice">Kill Switch needs JavaScript turned on to read a folder.</p></noscript>
+      <div class="hero-breaker" id="hero-breaker" aria-hidden="true">
+        <span class="hb-lamp"></span>
+        <span class="hb-switch"><span class="hb-lever"></span></span>
+        <span class="dymo hb-label">Your game</span>
+        <p class="hb-state"><span class="on">Online</span><span class="off">Switched off</span></p>
+      </div>
+      <p class="privacy">It all happens on your computer. Nothing is uploaded: this page can’t send anything anywhere, and it only reads files, it never changes them. Your browser may still use the word “upload” when you pick a folder.</p>
+    </section>
+
+    <section id="scan" class="scan wrap" aria-labelledby="scan-title" hidden>
+      <div class="scan-plate">
+        <h2 id="scan-title" class="scan-title">Checking…</h2>
+        <p class="scan-status" id="scan-status" role="status"></p>
+        <div class="meter" aria-hidden="true"><span class="meter-fill" id="meter-fill"></span></div>
+        <button class="btn btn-quiet" type="button" id="stop">Stop</button>
+      </div>
+    </section>
+
+    <section id="results" class="results wrap" aria-labelledby="results-title" tabindex="-1" hidden>
+      <h2 id="results-title">What we found</h2>
+      <p class="results-summary" id="results-summary"></p>
+      <div class="share">
+        <button class="btn btn-go" type="button" id="copy-share">Copy a summary to share</button>
+        <button class="btn btn-quiet" type="button" id="again">Check another folder</button>
+        <p class="share-status" id="share-status" role="status"></p>
+        <textarea class="share-fallback" id="share-fallback" readonly hidden aria-label="Summary, ready to copy"></textarea>
+      </div>
+      <ol class="panels" id="game-list"></ol>
+    </section>
+
+    <section id="find" class="block wrap" aria-labelledby="find-title">
+      <h2 id="find-title">Find your game’s folder</h2>
+      <p class="section-intro">Your game store can open the folder for you. Then drag it onto the box at the top of this page, or click <strong>Choose a folder</strong> and pick it there.</p>
+      <div class="launchers">
+        <div class="launcher">
+          <h3>Steam</h3>
+          <ol>
+            <li>In your Library, right-click the game and choose <strong>Properties</strong>.</li>
+            <li>Choose <strong>Installed Files</strong>, then click <strong>Browse</strong>.</li>
+          </ol>
+          <p class="launcher-tip">Steam keeps every game in a folder called <strong>steamapps\common</strong>. Choose that folder to check them all at once.</p>
+        </div>
+        <div class="launcher">
+          <h3>Epic Games</h3>
+          <ol>
+            <li>In your Library, click the three dots under the game and choose <strong>Manage</strong>.</li>
+            <li>Click <strong>Open Install Location</strong>.</li>
+          </ol>
+          <p class="launcher-tip">Epic’s usual folder for all your games is <strong>C:\Program Files\Epic Games</strong>.</p>
+        </div>
+        <div class="launcher">
+          <h3>GOG Galaxy</h3>
+          <ol>
+            <li>In your Library, select the game, then click <strong>Settings</strong>.</li>
+            <li>Choose <strong>Manage installation</strong>, then <strong>Show folder</strong>.</li>
+          </ol>
+        </div>
+        <div class="launcher">
+          <h3>Xbox app</h3>
+          <ol>
+            <li>In <strong>My Library</strong>, select the game, then the three dots next to <strong>Play</strong>.</li>
+            <li>Choose <strong>Manage</strong>, open the <strong>Files</strong> tab and click <strong>Browse</strong>.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="source">Sources: <a href="https://support.microids.com/en/support/solutions/articles/23000007351-finding-the-executable-file-exe-of-your-pc-game">Microids: finding your PC game’s folder (Steam, Epic, GOG)</a>, <a href="https://help.steampowered.com/faqs/view/0C48-FCBD-DA71-93EB">Steam Support: Installed Files</a>, <a href="https://www.epicgames.com/help/c-32735058/a12469649">Epic Games: where games are installed</a>, <a href="https://support.rockstargames.com/articles/fw9pkDWEfHd0ZoPleBVr0/how-to-verify-game-files-on-the-xbox-app-on-pc">Rockstar Support: game files in the Xbox app</a></p>
+    </section>
+
+    <section id="legend" class="block wrap" aria-labelledby="legend-title">
+      <h2 id="legend-title">What it looks for</h2>
+      <p class="section-intro">Every service Kill Switch knows, who runs it, and who can switch it off. Checked on 28&nbsp;November&nbsp;2026. Anything else that looks like a web address is listed too, under “other web addresses”.</p>
+      <div class="directory-card">
+        <table class="directory" id="directory">
+          <caption class="visually-hidden">Services Kill Switch looks for</caption>
+          <thead><tr><th scope="col">Service</th><th scope="col">What it is</th><th scope="col">Who can switch it off</th></tr></thead>
+          <tbody id="directory-rows"></tbody>
+        </table>
+      </div>
+      <p class="section-intro">Missing a service your game uses? <a href="https://github.com/LifeboatLabs/kill-switch/issues/new?title=Add%20a%20service%3A%20&amp;body=Service%3A%0AWho%20runs%20it%3A%0AAn%20official%20page%20about%20it%3A%0AThe%20web%20address%20games%20use%3A">Tell us</a>, with a link to an official page about it.</p>
+    </section>
+
+    <section id="questions" class="block wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <details>
+        <summary>Does a switch mean my game will stop working?</summary>
+        <p>Not always. It means the game carries that service’s address, so it can talk to it. It might use it for something small, like a leaderboard, or for something big, like signing in. If the service is switched off, the parts of the game that need it stop working.</p>
+      </details>
+      <details>
+        <summary>Does “no switches found” mean my game is safe?</summary>
+        <p>It’s a good sign, but not a promise. Some games pack their files so they can’t be read, and some reach their servers in ways this page can’t see. Kill Switch reads programs and settings files and looks for web addresses written inside them.</p>
+      </details>
+      <details>
+        <summary>Is it safe? Does it change my game?</summary>
+        <p>It only reads. It asks your browser for read-only access, so it can’t change, move or delete anything. The game doesn’t need to be running, and you don’t need to be signed in to anything.</p>
+      </details>
+      <details>
+        <summary>My browser said it would “upload” files. Is it uploading them?</summary>
+        <p>No. Some browsers use the word “upload” whenever a page asks for a folder. This page’s security settings block every connection, so it can’t send anything anywhere. You can check that in the <a href="https://github.com/LifeboatLabs/kill-switch">source code</a>.</p>
+      </details>
+      <details>
+        <summary>What exactly does it read?</summary>
+        <p>Programs (.exe, .dll, .so and .dylib), settings files (.ini, .json, .xml and similar) and a few Unity data files. It skips pictures, sounds, videos, big game archives, and common libraries that lots of games share. It looks inside for web addresses, and for a few file names that give a service away, like steam_api64.dll.</p>
+      </details>
+      <details>
+        <summary>What can I do if my game depends on a service?</summary>
+        <p>Ask the company for a copy of your data before the servers go, with <a href="https://lifeboatlabs.github.io/save-your-game/">Save Your Game</a>. If the game used PlayFab and its servers have already gone, <a href="https://github.com/LifeboatLabs/keep-playing">Keep Playing</a> might bring it back on your own PC. And you can back <a href="https://www.stopkillinggames.com/">Stop Killing Games</a>, the campaign for laws so games you’ve paid for keep working.</p>
+      </details>
+      <details>
+        <summary>Can I help?</summary>
+        <p>Yes. After a check, click <strong>Tell us about this game</strong> to add it to a public list of what games depend on. It opens a GitHub issue with the game’s name and what Kill Switch found, nothing else, and you can change it before you send it.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p>From <a href="https://lifeboatlabs.github.io">Lifeboat Labs</a>: free, open-source tools for when something you rely on shuts down. Not connected with any company named on this page.</p>
+      <ul class="footer-links">
+        <li><a href="https://github.com/LifeboatLabs/kill-switch">Source code</a></li>
+        <li><a href="https://github.com/LifeboatLabs/kill-switch/issues">Report a problem</a></li>
+        <li><a href="https://lifeboatlabs.github.io/save-your-game/">Save Your Game</a></li>
+        <li><a href="https://github.com/LifeboatLabs/keep-playing">Keep Playing</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
