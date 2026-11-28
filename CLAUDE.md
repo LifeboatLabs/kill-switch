@@ -9,8 +9,10 @@ Done With Publisher.
 - `index.html`: the page. Its CSP has `connect-src 'none'`: the page never talks to anything. Keep it that way (both tests check).
 - `core.js`: `SERVICES` (what to look for, what we say, sources), the scanner (`scanBytes`, `scanFile`), `groupGames`
   (one game or a library), `summarize`, `shareText`, `reportUrl`. No browser APIs, so `tests/unit.test.js` runs it in Node.
-- `app.js`: gets the files (showDirectoryPicker in read mode, drag and drop through webkitGetAsEntry, or the
-  webkitdirectory input; `?input` forces the input, the tests use it), runs the scan, draws the panels.
+- `app.js`: gets the files (the webkitdirectory input, or drag and drop through webkitGetAsEntry), runs the scan,
+  draws the panels. Not showDirectoryPicker: Chrome refuses every folder inside Program Files with it ("contains
+  system files"), and Steam and Epic install games there by default. The input makes Chrome ask to "upload": the page
+  says to click Upload and why nothing leaves the computer.
 - `styles.css`: an electrical panel. Grey enamel page, dark steel panels, breakers with embossing-tape (Dymo) labels,
   hazard stripes only round the drop box. Big Shoulders Stencil for headings, Atkinson Hyperlegible Next for reading.
   The breaker beside the headline switches itself off once on load (not with reduced motion).

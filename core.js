@@ -7,7 +7,7 @@
   'use strict';
   var core = {};
 
-  core.VERSION = '2';
+  core.VERSION = '3';
   core.CHECKED = '2026-11-28';
   core.HOME = 'https://lifeboatlabs.github.io/kill-switch/';
   core.REPO = 'https://github.com/LifeboatLabs/kill-switch';

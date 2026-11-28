@@ -63,25 +63,6 @@
     return Promise.resolve(out);
   }
 
-  function fromHandle(dir) {
-    var out = [];
-    function walk(handle, prefix) {
-      if (out.length > MAX_FILES) return Promise.resolve();
-      var it = handle.values(), pending = [];
-      function step() {
-        return it.next().then(function (r) {
-          if (r.done) return Promise.all(pending);
-          var h = r.value, p = prefix + '/' + h.name;
-          if (h.kind === 'directory') pending.push(walk(h, p));
-          else out.push({ path: p, size: null, get: function () { return h.getFile(); } });
-          return out.length > MAX_FILES ? Promise.all(pending) : step();
-        });
-      }
-      return step();
-    }
-    return walk(dir, dir.name).then(function () { return out; });
-  }
-
   function fromEntries(entries) {
     var out = [];
     function readAll(reader) {
@@ -375,15 +356,11 @@
 
   // ------------------------------------------------------------------ wiring
 
+  // The classic folder input, not showDirectoryPicker: Chrome's newer picker refuses every folder inside
+  // Program Files ("contains system files"), and that's where Steam and Epic install games by default.
   function choose() {
     if (state.running) return;
-    if (window.showDirectoryPicker && !/[?&]input\b/.test(location.search)) {
-      window.showDirectoryPicker({ id: 'kill-switch', mode: 'read' }).then(function (dir) {
-        run(function () { return fromHandle(dir); });
-      }, function () { /* closed without choosing */ });
-    } else {
-      $('folder-input').click();
-    }
+    $('folder-input').click();
   }
 
   function wire() {

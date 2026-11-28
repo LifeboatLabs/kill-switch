@@ -82,6 +82,7 @@ code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
 .drop-title { margin: 0; font: 900 clamp(2rem, 5vw, 2.8rem)/1 var(--display); }
 .drop-or { margin: .5rem 0 .8rem; color: var(--ink-soft); }
 .drop-tip { margin: 1.2rem auto 0; max-width: 40ch; font-size: 1rem; color: var(--ink-soft); }
+.drop-upload { margin-top: .6rem; }
 .dropzone.is-over { animation: march .9s linear infinite; }
 .dropzone.is-over .drop-plate { background: #fff6d6; }
 @keyframes march { to { background-position: 50.9px 0; } }
