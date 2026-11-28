@@ -73,4 +73,6 @@ It reads programs (`.exe`, `.dll`, `.so`, `.dylib`), settings files and a few Un
 
 [Lifeboat Labs](https://lifeboatlabs.github.io) makes free, open-source tools for when something you rely on shuts down. Not connected with any company named here.
 
+This project was built with help from Claude, an AI made by Anthropic. Every fact about a service was checked against the sources linked on the page, and the tests are public.
+
 Code: MIT licence. Fonts: Atkinson Hyperlegible Next and Big Shoulders Stencil, both under the SIL Open Font License (see the licence files).
