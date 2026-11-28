@@ -13,7 +13,7 @@ const test = (name, fn) => tests.push([name, fn]);
 
 function scanBuffer(buf, file, piece) {
   const found = core.newFindings();
-  return core.scanFile(found, file || 'test.bin', buf.length, (a, b) => new Uint8Array(buf.subarray(a, b)), null, piece)
+  return core.scanFile(found, file || 'Game.exe', buf.length, (a, b) => new Uint8Array(buf.subarray(a, b)), null, piece)
     .then(() => found);
 }
 const hosts = (found) => Object.keys(found.hosts).sort();
@@ -151,15 +151,67 @@ test('an address cut in two between pieces is still found whole, and never as a 
   for (let at = piece - 40; at <= piece + 5; at++) {
     const url = 'https://api.boundary-test.com/v1';
     const buf = Buffer.concat([fixtures.junk(at, at), Buffer.from(url, 'latin1'), fixtures.junk(5000, at + 1)]);
-    jobs.push(scanBuffer(buf, 'cut.bin', piece).then((found) => {
+    jobs.push(scanBuffer(buf, 'cut.exe', piece).then((found) => {
       assert.deepStrictEqual(hosts(found), ['api.boundary-test.com'], 'at ' + at);
     }));
     const wide = Buffer.concat([fixtures.junk(at, at), Buffer.from(url, 'utf16le'), fixtures.junk(5000, at + 2)]);
-    jobs.push(scanBuffer(wide, 'cut16.bin', piece).then((found) => {
+    jobs.push(scanBuffer(wide, 'cut16.exe', piece).then((found) => {
       assert.deepStrictEqual(hosts(found), ['api.boundary-test.com'], 'utf16 at ' + at);
     }));
   }
   return Promise.all(jobs);
+});
+
+test('unknown addresses come only from the game’s own code and settings', () => {
+  ['Game.exe', 'Game_Data/StreamingAssets/settings.json', 'Game_Data/Managed/Assembly-CSharp.dll', 'GameAssembly.dll',
+    'Game_Data/il2cpp_data/Metadata/global-metadata.dat', 'gamecore.dll', 'game'].forEach((p) => assert.ok(core.othersFrom(p), p));
+  ['Game_Data/Plugins/x86_64/somesdk.dll', 'Engine/Binaries/ThirdParty/Ogg/libogg.dll', 'Game_Data/Managed/Newtonsoft.Json.dll']
+    .forEach((p) => assert.ok(!core.othersFrom(p), p));
+  const buf = Buffer.concat([fixtures.ascii('https://www.some-library-site.com/docs'), fixtures.junk(100, 1), fixtures.ascii('t1.playfabapi.com')]);
+  return scanBuffer(buf, 'Game_Data/Plugins/x86_64/somesdk.dll').then((found) => {
+    assert.deepStrictEqual(hosts(found), [], 'no unknown addresses from a library');
+    assert.deepStrictEqual(services(found), ['playfab'], 'but known services still count');
+  });
+});
+
+test('installers and Steam’s shared files are never read', () => {
+  assert.strictEqual(core.roleOf('Game/_CommonRedist/vcredist/2019/VC_redist.x64.exe', 20e6), 'skip');
+  assert.strictEqual(core.roleOf('Steamworks Shared/_CommonRedist/DirectX/Jun2010/DXSETUP.exe', 5e5), 'skip');
+  assert.strictEqual(core.roleOf('Game/Redist/dotNetFx40_Full_x86_x64.exe', 5e7), 'skip');
+  assert.strictEqual(core.roleOf('Game/Game.exe', 5e7), 'code');
+});
+
+test('addresses that look like servers, and ones that look like websites', () => {
+  assert.ok(core.looksLikeServer('api.mygame.com'));
+  assert.ok(core.looksLikeServer('prod.api.mygame.com'));
+  assert.ok(core.looksLikeServer('eu-api.mygame.com'));
+  assert.ok(core.looksLikeServer('www.mygame.com', true), 'a live ws:// connection');
+  assert.ok(core.looksLikeServer('52.18.4.200'));
+  assert.ok(core.looksLikeServer('*.regions.mygame.com'), 'filled in as the game runs');
+  assert.ok(!core.looksLikeServer('www.mygame.com'));
+  assert.ok(!core.looksLikeServer('cdn.mygame.com'));
+  assert.ok(!core.looksLikeServer('mygame.com'));
+  assert.ok(!core.looksLikeServer('api.co.uk'), 'not just a country’s domain');
+  const buf = Buffer.concat([fixtures.ascii('wss://www.mygame.com/live'), fixtures.junk(100, 2), fixtures.ascii('https://www.otherlink.com/help')]);
+  return scanBuffer(buf).then((found) => {
+    assert.strictEqual(found.hosts['www.mygame.com'].live, true);
+    assert.strictEqual(found.hosts['www.otherlink.com'].live, false);
+    const g = core.summarize('Test', found);
+    assert.deepStrictEqual(g.servers.map((o) => o.site), ['mygame.com']);
+    assert.deepStrictEqual(g.links.map((o) => o.site), ['otherlink.com']);
+    assert.strictEqual(g.verdict, 'others');
+    assert.strictEqual(g.line, 'Test has no switches we know of, but one address in it looks like servers.');
+  });
+});
+
+test('links alone don’t make a game look online', () => {
+  const buf = Buffer.concat([fixtures.ascii('https://www.studio-homepage.com/'), fixtures.junk(100, 3), fixtures.ascii('https://forum.studio-homepage.com/')]);
+  return scanBuffer(buf).then((found) => {
+    const g = core.summarize('Offline Game', found);
+    assert.strictEqual(g.verdict, 'clear');
+    assert.strictEqual(g.links.length, 1);
+    assert.strictEqual(g.line, 'No switches found in Offline Game.');
+  });
 });
 
 test('evidence keeps the file and the text, a few times at most', () => {
@@ -180,6 +232,8 @@ test('one game, or a library of games', () => {
   assert.strictEqual(ue.library, false);
   const bins = core.groupGames(['G/bin/x64/g.exe', 'G/bin32/g.exe', 'G/data/a.pak']);
   assert.strictEqual(bins.library, false);
+  const one = core.groupGames(['common/Sky Racers/SkyRacers.exe', 'common/Steamworks Shared/_CommonRedist/DirectX/DXSETUP.exe']);
+  assert.deepStrictEqual(one, { library: true, root: 'common', games: [{ name: 'Sky Racers', prefix: 'common/Sky Racers/' }] }, 'a Steam library with one game');
   const lib = core.groupGames(['common/Old Arena/OldArena.exe', 'common/Bee League/BeeLeague.exe', 'common/Bee League/x/y.dll', 'common/Steamworks Shared/_CommonRedist/vc.exe']);
   assert.strictEqual(lib.library, true);
   assert.deepStrictEqual(lib.games.map((g) => g.name), ['Bee League', 'Old Arena']);
@@ -223,7 +277,7 @@ test('the pretend library: five games, each with the right switches', () => {
     assert.deepStrictEqual(sky.others[0].hosts, ['api.skyracers-game.com', 'cdn.skyracers-game.com']);
     assert.ok(!JSON.stringify(sky).includes('skipped-game'), 'Unity’s own libraries are not read');
     assert.ok(!JSON.stringify(sky).includes('readme'), 'text files are not read');
-    assert.strictEqual(sky.line, 'Sky Racers has 1 switch someone else holds.');
+    assert.strictEqual(sky.line, 'Sky Racers has 1 switch someone else holds. It also has one address that looks like a server.');
     assert.deepStrictEqual(sky.next, ['keep-playing', 'save-your-game', 'stop-killing-games']);
 
     const old = by['Old Arena'];

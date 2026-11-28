@@ -190,7 +190,7 @@
     var games = state.games;
     var line;
     if (!games.length) line = 'Stopped before any game was checked.';
-    else if (games.length === 1 && !grouping.library) line = games[0].files === 0 ? 'We couldn’t find any programs in that folder. Is it the folder the game is installed in?' : games[0].line;
+    else if (games.length === 1) line = games[0].files === 0 ? 'We couldn’t find any programs in that folder. Is it the folder the game is installed in?' : games[0].line;
     else line = librarySummary(games);
     if (state.stop && games.length) line += ' You stopped the check, so some games weren’t checked.';
     $('results-summary').textContent = line;
@@ -205,7 +205,7 @@
     var out = ['Checked ' + core.count(games.length, 'game', 'games') + '.'];
     if (c.ended) out.push(c.ended + (c.ended === 1 ? ' used a service that has already been switched off.' : ' used services that have already been switched off.'));
     if (c.held) out.push(c.held + (c.held === 1 ? ' depends on services someone else can switch off.' : ' depend on services someone else can switch off.'));
-    if (c.others) out.push(c.others + (c.others === 1 ? ' has no switches we know of, but contains web addresses.' : ' have no switches we know of, but contain web addresses.'));
+    if (c.others) out.push(c.others + (c.others === 1 ? ' has no switches we know of, but has addresses that look like servers.' : ' have no switches we know of, but have addresses that look like servers.'));
     if (c.store) out.push(c.store + (c.store === 1 ? ' only uses a store’s own features.' : ' only use a store’s own features.'));
     if (c.clear) out.push(c.clear + (c.clear === 1 ? ' had no switches at all.' : ' had no switches at all.'));
     return out.join(' ');
@@ -263,6 +263,28 @@
     return li;
   }
 
+  // An address we don't know that looks like a server: shown as a switch too, but plainly marked as unknown.
+  function unknownBreaker(o) {
+    var li = el('li', 'breaker kind-unknown');
+    var sw = el('span', 'switch');
+    sw.setAttribute('aria-hidden', 'true');
+    sw.appendChild(el('span', 'lever'));
+    li.appendChild(sw);
+    li.appendChild(el('span', 'lamp'));
+    var body = el('div', 'breaker-body');
+    var name = el('p', 'breaker-name');
+    name.appendChild(el('span', 'dymo dymo-plain', o.site));
+    name.appendChild(el('span', 'breaker-by', 'Not a service we know'));
+    body.appendChild(name);
+    body.appendChild(el('p', 'breaker-state', 'Looks like a server, not a website. We can’t tell who runs it: often it’s the game’s developer.'));
+    var more = el('details', 'breaker-more');
+    more.appendChild(el('summary', null, 'Where we found it'));
+    more.appendChild(evidenceLine(o.seen));
+    body.appendChild(more);
+    li.appendChild(body);
+    return li;
+  }
+
   function addPanel(g) {
     var li = el('li', 'panel verdict-' + g.verdict);
     li.dataset.rank = RANK[g.verdict];
@@ -274,9 +296,10 @@
     head.appendChild(el('p', 'panel-line', g.files === 0 ? 'No programs found in this folder, so there was nothing to check.' : g.line));
     li.appendChild(head);
 
-    if (g.services.length) {
+    if (g.services.length || g.servers.length) {
       var ul = el('ul', 'breakers');
       g.services.forEach(function (x) { ul.appendChild(breaker(x)); });
+      g.servers.forEach(function (o) { ul.appendChild(unknownBreaker(o)); });
       li.appendChild(ul);
     } else if (g.files > 0) {
       li.appendChild(el('p', 'panel-empty', g.verdict === 'clear'
@@ -284,12 +307,12 @@
         : 'None of the services we know of.'));
     }
 
-    if (g.others.length) {
+    if (g.links.length) {
       var box = el('details', 'others');
-      box.appendChild(el('summary', null, core.count(g.others.length, 'other web address', 'other web addresses') + ' (sites we don’t know)'));
-      box.appendChild(el('p', 'others-note', 'Not every address is a service the game needs. Some are links to the developer’s website or help pages.'));
+      box.appendChild(el('summary', null, core.count(g.links.length, 'other web address', 'other web addresses') + ' (usually links to websites)'));
+      box.appendChild(el('p', 'others-note', 'These look like links to websites, such as the developer’s home page or help pages, rather than servers the game needs.'));
       var list = el('ul', 'others-list');
-      g.others.forEach(function (o) {
+      g.links.forEach(function (o) {
         var item = el('li');
         item.appendChild(el('strong', null, o.site));
         if (o.hosts.length > 1 || o.hosts[0] !== o.site) {

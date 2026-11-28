@@ -177,6 +177,8 @@ code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
 .lamp { width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; background: var(--lamp-amber); box-shadow: 0 0 8px 2px rgba(243, 146, 0, .55); }
 .kind-ended .lamp { background: var(--lamp-red); box-shadow: 0 0 8px 2px rgba(224, 53, 47, .55); }
 .kind-store .lamp { background: var(--lamp-blue); box-shadow: none; }
+.kind-unknown .lamp { background: var(--plate); border: 3px solid var(--lamp-amber); box-shadow: none; }
+.dymo-plain { text-transform: none; letter-spacing: .06em; }
 .breaker-name { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
 .breaker-by { font-weight: 700; color: var(--ink-soft); }
 .breaker-state { margin: .5rem 0 .3rem; }

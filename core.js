@@ -7,7 +7,7 @@
   'use strict';
   var core = {};
 
-  core.VERSION = '3';
+  core.VERSION = '4';
   core.CHECKED = '2026-11-28';
   core.HOME = 'https://lifeboatlabs.github.io/kill-switch/';
   core.REPO = 'https://github.com/LifeboatLabs/kill-switch';
@@ -186,7 +186,11 @@
     'sourceforge.net', 'newtonsoft.com', 'google.com', 'gstatic.com', 'msftconnecttest.com', 'msftncsi.com',
     'unity3d.com', 'unity.com', 'unrealengine.com', 'epicgames.com', 'godotengine.org', 'gamemaker.io', 'yoyogames.com',
     'cryengine.com', 'amd.com', 'nvidia.com', 'intel.com', 'havok.com', 'audiokinetic.com', 'fmod.com', 'radgametools.com',
-    'sentry.io', 'backtrace.io', 'bugsplat.com', 'crashlytics.com',
+    'sentry.io', 'backtrace.io', 'bugsplat.com', 'crashlytics.com', 'bugsnag.com', 'raygun.io', 'appcenter.ms',
+    'google-analytics.com', 'gameanalytics.com', 'mixpanel.com', 'amplitude.com', 'segment.io', 'appsflyer.com', 'flurry.com',
+    'aka.ms', 'color.org', 'ijg.org', 'freetype.org', 'harfbuzz.org', 'opengl.org', 'lunarg.com', 'gpuopen.com', 'libsdl.org',
+    'glfw.org', 'openal.org', 'webmproject.org', 'theora.org', 'opus-codec.org', 'spdx.org', 'cmake.org', 'json.org', 'yaml.org',
+    'stackoverflow.com', 'wikipedia.org', 'steinberg.net',
     'twitter.com', 'x.com', 'facebook.com', 'youtube.com', 'discord.gg', 'reddit.com', 'instagram.com', 'tiktok.com', 'twitch.tv'
   ];
 
@@ -274,7 +278,10 @@
   var CONFIG = /\.(ini|cfg|conf|config|json|xml|yaml|yml|toml|properties|plist)$/i;
   var UNITY_DATA = /^(global-metadata\.dat|globalgamemanagers(\.assets)?|resources\.assets|level\d+|sharedassets\d+\.assets)$/i;
   // Libraries that never hold a game's own online services, and would only add noise and time.
-  var SKIP = /^(libcef|chrome_elf|libegl|libglesv2|vk_swiftshader|d3dcompiler_\d+|d3d12core|d3d12sdklayers|dxcompiler|dxil|xinput[^.]*|x3daudio[^.]*|xaudio2[^.]*|physx[^.]*|nvngx[^.]*|nvtt[^.]*|sl\.[^.]+|amd_[^.]*|amdxc[^.]*|ffx_[^.]*|bink2?w?(32|64)|fmod[^.]*|aksoundengine[^.]*|vcruntime[^.]*|msvcp[^.]*|ucrtbase|concrt[^.]*|vccorlib[^.]*|api-ms-win-[^.]*|qt[56][^.]*|openvr_api|openxr_loader|sdl2|crashpad_handler|unitycrashhandler(32|64)|crashreportclient[^.]*|easyanticheat[^.]*|beservice[^.]*|battleye[^.]*|oo2core[^.]*|oo2net[^.]*|embree[^.]*|tbb[^.]*|icu[^.]*|libfbxsdk|mono-2\.0-bdwgc|monoposixhelper|unityplayer|unityengine([^\/]*)|system([^\/]*)|mscorlib|netstandard|mono\.[^\/]*|unity\.(?!services\.)[^\/]*)\.(dll|exe|so|dylib)$/i;
+  var SKIP = /^(libcef|chrome_elf|libegl|libglesv2|vk_swiftshader|d3dcompiler_\d+|d3d12core|d3d12sdklayers|dxcompiler|dxil|xinput[^.]*|x3daudio[^.]*|xaudio2[^.]*|physx[^.]*|nvngx[^.]*|nvtt[^.]*|sl\.[^.]+|amd_[^.]*|amdxc[^.]*|ffx_[^.]*|bink2?w?(32|64)|fmod[^.]*|aksoundengine[^.]*|vcruntime[^.]*|msvcp[^.]*|ucrtbase|concrt[^.]*|vccorlib[^.]*|api-ms-win-[^.]*|qt[56][^.]*|openvr_api|openxr_loader|sdl2|crashpad_handler|unitycrashhandler(32|64)|crashreportclient[^.]*|unrealcefsubprocess|cefsharp[^\/]*|qtwebengineprocess|easyanticheat[^.]*|beservice[^.]*|battleye[^.]*|oo2core[^.]*|oo2net[^.]*|embree[^.]*|tbb[^.]*|icu[^.]*|libfbxsdk|mono-2\.0-bdwgc|monoposixhelper|unityplayer|unityengine([^\/]*)|system([^\/]*)|mscorlib|netstandard|mono\.[^\/]*|unity\.(?!services\.)[^\/]*)\.(dll|exe|so|dylib)$/i;
+
+  // Installers for DirectX, Visual C++ and the like, and Steam's shared copies of them: never part of the game itself.
+  var SKIP_DIRS = /(^|\/)(_?commonredist|redist|redistributables?|directx|vcredist|dotnetfx|__installer|installers?|prereqs?|prerequisites|steamworks shared|steam controller configs)(\/|$)/i;
 
   core.LIMITS = { code: 2048 * 1048576, config: 64 * 1048576, data: 512 * 1048576, maybe: 2048 * 1048576 };
 
@@ -283,7 +290,7 @@
   // `size` may be left out: then only the name decides, and core.fits(role, size) checks the size later.
   core.roleOf = function (path, size) {
     var name = baseName(path), role = 'skip';
-    if (/(^|\/)(__MACOSX|\.git)\//.test(path)) role = 'skip';
+    if (/(^|\/)(__MACOSX|\.git)\//.test(path) || SKIP_DIRS.test(path.slice(0, path.lastIndexOf('/') + 1))) role = 'skip';
     else if (CODE.test(name)) role = SKIP.test(name) ? 'skip' : 'code';
     else if (UNITY_DATA.test(name)) role = 'data';
     else if (CONFIG.test(name)) role = 'config';
@@ -295,6 +302,16 @@
   core.fits = function (role, size) {
     if (role === 'maybe') return size >= 1024 && size <= core.LIMITS.code;
     return size > 0 && size <= (core.LIMITS[role] || 0);
+  };
+
+  // Addresses we don't know by name are only taken from the game's own code and settings: its programs, its
+  // settings files, Unity's game code and data, and libraries right beside the main program. Libraries in plugin and
+  // engine folders are still searched for known services, but they're full of links to their makers' websites.
+  core.othersFrom = function (path) {
+    var name = baseName(path);
+    if (CONFIG.test(name) || UNITY_DATA.test(name) || /\.exe$/i.test(name) || name.indexOf('.') < 0) return true;
+    if (/^(assembly-csharp(-firstpass)?|gameassembly)\.(dll|so|dylib)$/i.test(name)) return true;
+    return CODE.test(name) && path.indexOf('/') < 0;
   };
 
   // ELF, Mach-O and fat Mach-O files start with these bytes.
@@ -319,6 +336,8 @@
 
   var NOT_A_GAME = /^(bin(aries)?(32|64)?|x64|x86|win(32|64)|engine|plugins?|redist|_commonredist|commonredist|directx|dotnet|vcredist|support|tools|data|content|game|mono|monobleedingedge|.*_data|__macosx|steamworks shared|steam controller configs)$/i;
 
+  var LIBRARY = /^(common|steamapps|steamlibrary|steam library|epic games|xboxgames|gog games|games|ea games|ubisoft game launcher|program files( \(x86\))?)$/i;
+
   // Paths are relative to the chosen folder and start with its name ("common/Game/Game.exe").
   // One game, or a library of games (each folder one level down that holds programs)?
   core.groupGames = function (paths) {
@@ -331,7 +350,8 @@
       if (parts.length >= 3 && isCode && !NOT_A_GAME.test(parts[1])) folders[parts[1]] = true;
     });
     var names = Object.keys(folders).sort(function (a, b) { return a.localeCompare(b); });
-    if (hasCodeAtTop || names.length < 2) return { library: false, games: [{ name: root || 'Your game', prefix: (root || '') + '/' }] };
+    var isLibrary = LIBRARY.test(root || '') ? names.length >= 1 : names.length >= 2;
+    if (hasCodeAtTop || !isLibrary) return { library: false, games: [{ name: root || 'Your game', prefix: (root || '') + '/' }] };
     return { library: true, root: root, games: names.map(function (n) { return { name: n, prefix: root + '/' + n + '/' }; }) };
   };
 
@@ -363,19 +383,21 @@
     if (s) remember(found.services, s.id, path, baseName(path));
   };
 
-  function consider(found, file, s, url) {
+  function consider(found, file, s, scheme, others) {
     // Trim dots and dashes left over from templates such as "%s.playfabapi.com" or "{0}.example.com".
     var wild = s.charCodeAt(0) === 46;
     s = s.replace(/^[.-]+|[.-]+$/g, '');
     if (s.length < 4 || s.indexOf('.') < 0) return;
     var service = core.serviceFor(s);
     if (service) { remember(found.services, service.id, file, (wild ? '*.' : '') + s); return; }
-    if (!url) return;
-    if (core.isPublicIPv4(s)) { remember(found.hosts, s, file, s); return; }
+    if (!scheme || !others) return;
+    var live = scheme === 'ws' || scheme === 'wss';
+    if (core.isPublicIPv4(s)) { remember(found.hosts, s, file, s); found.hosts[s].live = found.hosts[s].live || live; return; }
     if (!core.isHost(s)) return;
     var shown = (wild ? '*.' : '') + s;
-    if (core.isQuiet(s)) remember(found.quiet, core.siteOf(s), file, shown);
-    else remember(found.hosts, shown, file, shown);
+    if (core.isQuiet(s)) { remember(found.quiet, core.siteOf(s), file, shown); return; }
+    remember(found.hosts, shown, file, shown);
+    found.hosts[shown].live = found.hosts[shown].live || live;
   }
 
   // Is "://" just before the address? For names that start with a dot, allow a short template in between,
@@ -385,16 +407,27 @@
     if (b[p - step] !== 47 || b[p - 2 * step] !== 47 || b[p - 3 * step] !== 58) return false;
     return step === 1 || (b[p - step + 1] === 0 && b[p - 2 * step + 1] === 0 && b[p - 3 * step + 1] === 0);
   }
+  // Returns the scheme ("https", "wss"...) when the address is written as a web address, or '' when it isn't.
   function urlBefore(b, at, step, startsWithDot) {
     var reach = startsWithDot ? 24 : 0, p = at;
     for (var k = 0; ; k++) {
-      if (sepAt(b, p, step)) return true;
-      if (k >= reach) return false;
+      if (sepAt(b, p, step)) return schemeBefore(b, p - 3 * step, step) || 'url';
+      if (k >= reach) return '';
       p -= step;
-      if (p < 0 || (step === 2 && b[p + 1] !== 0)) return false;
+      if (p < 0 || (step === 2 && b[p + 1] !== 0)) return '';
       var c = b[p];
-      if (c === 32 || c === 34 || c === 39 || c === 0 || c === 9 || c === 10 || c === 13 || c === 47 || c === 58 || c === 60 || c === 62) return false;
+      if (c === 32 || c === 34 || c === 39 || c === 0 || c === 9 || c === 10 || c === 13 || c === 47 || c === 58 || c === 60 || c === 62) return '';
     }
+  }
+  function schemeBefore(b, end, step) {
+    var out = '';
+    for (var p = end - step; p >= 0 && out.length < 10; p -= step) {
+      if (step === 2 && b[p + 1] !== 0) break;
+      var c = b[p] | 32;
+      if (c < 97 || c > 122) break;
+      out = String.fromCharCode(c) + out;
+    }
+    return out;
   }
 
   function lowerAscii(b, from, to, step) {
@@ -407,7 +440,7 @@
   // `head`: the piece starts at the start of the file. `tail`: it ends at the end of the file.
   // Addresses that touch a cut edge are left for the neighbouring piece, which overlaps this one by core.OVERLAP bytes.
   core.scanBytes = function (found, file, b, head, tail) {
-    var n = b.length, H = HOSTCHAR, i, start, dots, c, len;
+    var n = b.length, H = HOSTCHAR, i, start, dots, c, len, others = core.othersFrom(file);
     // Plain text: skip to the next run of name characters, then read the run.
     i = 0;
     while (i < n) {
@@ -417,7 +450,7 @@
       while (i < n && H[c = b[i]] === 1) { if (c === 46) dots++; i++; }
       len = i - start;
       if (dots > 0 && len >= 4 && len <= 260 && (start > 0 || head) && (i < n || tail)) {
-        consider(found, file, lowerAscii(b, start, i, 1), urlBefore(b, start, 1, b[start] === 46));
+        consider(found, file, lowerAscii(b, start, i, 1), urlBefore(b, start, 1, b[start] === 46), others);
       }
     }
     // UTF-16, little-endian, at both alignments: a name character, then a zero byte.
@@ -430,7 +463,7 @@
         while (i + 1 < n && b[i + 1] === 0 && H[c = b[i]] === 1) { if (c === 46) dots++; i += 2; }
         len = (i - start) / 2;
         if (dots > 0 && len >= 4 && len <= 260 && (start > 1 || head) && (i + 1 < n || tail)) {
-          consider(found, file, lowerAscii(b, start, i, 2), urlBefore(b, start, 2, b[start] === 46));
+          consider(found, file, lowerAscii(b, start, i, 2), urlBefore(b, start, 2, b[start] === 46), others);
         }
       }
     }
@@ -456,6 +489,18 @@
     return next();
   };
 
+  var SERVERISH = /^(api|apis|api-.+|.+-api|gateway|gw|backend|auth|login|account|accounts|identity|game|games|gameserver|gameservers|server|servers|svc|services?|rt|realtime|match|matchmaking|mm|lobby|lobbies|live|online|sync|save|saves|cloud|player|players|profile|profiles|social|chat|ws|wss|socket|sockets|gs|master|masterserver|session|sessions|prod|production|(api|gs|ws)\d+)$/;
+
+  // Does an address we don't know look like a server rather than a website? Live connections (ws://), raw IP
+  // addresses, names the game fills in as it runs ("{0}.example.com"), and names like api.example.com do.
+  core.looksLikeServer = function (host, live) {
+    if (live || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.indexOf('*.') === 0) return true;
+    var labels = host.split('.');
+    var sub = labels.slice(0, labels.length - core.siteOf(host).split('.').length);
+    for (var i = 0; i < sub.length; i++) if (SERVERISH.test(sub[i])) return true;
+    return false;
+  };
+
   // ---------------------------------------------------------------------------------------- results
 
   var ORDER = { ended: 0, held: 1, cloud: 2, store: 3 };
@@ -470,10 +515,14 @@
     var sites = {};
     Object.keys(found.hosts).forEach(function (h) {
       var site = /^\d+\.\d+\.\d+\.\d+$/.test(h) ? h : core.siteOf(h);
-      (sites[site] = sites[site] || { site: site, hosts: [], seen: [] }).hosts.push(h);
-      found.hosts[h].seen.forEach(function (s) { if (sites[site].seen.length < EVIDENCE) sites[site].seen.push(s); });
+      var e = sites[site] || (sites[site] = { site: site, hosts: [], seen: [], server: false });
+      e.hosts.push(h);
+      if (core.looksLikeServer(h, found.hosts[h].live)) e.server = true;
+      found.hosts[h].seen.forEach(function (s) { if (e.seen.length < EVIDENCE) e.seen.push(s); });
     });
     var others = Object.keys(sites).sort().map(function (k) { sites[k].hosts.sort(); return sites[k]; });
+    var servers = others.filter(function (o) { return o.server; });
+    var links = others.filter(function (o) { return !o.server; });
 
     var ended = services.filter(function (x) { return x.service.kind === 'ended'; });
     var held = services.filter(function (x) { return x.service.kind === 'held' || x.service.kind === 'cloud'; });
@@ -488,15 +537,18 @@
     } else if (held.length) {
       verdict = 'held';
       line = name + ' has ' + count(held.length, 'switch', 'switches') + ' someone else holds.';
-    } else if (others.length) {
+    } else if (servers.length) {
       verdict = 'others';
-      line = name + ' has no switches we know of, but it contains ' + count(others.length, 'web address', 'web addresses') + '.';
+      line = name + ' has no switches we know of, but ' + (servers.length === 1 ? 'one address in it looks' : servers.length + ' addresses in it look') + ' like servers.';
     } else if (store.length) {
       verdict = 'store';
       line = name + ' only uses ' + list(store.map(function (x) { return x.service.name; })) + '’s own features.';
     } else {
       verdict = 'clear';
       line = 'No switches found in ' + name + '.';
+    }
+    if ((verdict === 'ended' || verdict === 'held') && servers.length) {
+      line += ' It also has ' + (servers.length === 1 ? 'one address that looks like a server.' : servers.length + ' addresses that look like servers.');
     }
     var nexts = [];
     services.forEach(function (x) { (x.service.next || []).forEach(function (n) { if (nexts.indexOf(n) < 0) nexts.push(n); }); });
@@ -505,7 +557,7 @@
     }
     return {
       name: name, verdict: verdict, line: line, services: services, ended: ended, held: held, store: store,
-      others: others, quiet: quiet, next: nexts, files: found.files, bytes: found.bytes,
+      others: others, servers: servers, links: links, quiet: quiet, next: nexts, files: found.files, bytes: found.bytes,
       skipped: found.skipped.slice(), errors: found.errors.slice()
     };
   };
@@ -543,7 +595,7 @@
   // A prefilled report for the public list of what games depend on. Only what the person can see on screen.
   core.reportUrl = function (g) {
     var found = g.services.map(function (x) { return '- ' + x.service.name + ' (' + x.service.by + ')'; });
-    var others = g.others.slice(0, 10).map(function (o) { return '- ' + o.site; });
+    var others = g.servers.concat(g.links).slice(0, 10).map(function (o) { return '- ' + o.site + (o.server ? ' (looks like a server)' : ''); });
     var body = [
       'Game: ' + g.name,
       'Store (Steam, Epic, GOG, Xbox...):',
